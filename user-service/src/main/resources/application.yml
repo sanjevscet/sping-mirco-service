@@ -32,3 +32,27 @@ management:
   endpoint:
     mappings:
       enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:14000/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-service:14000/eureka/
+  instance:
+    prefer-ip-address: true
+    hostname: user-service

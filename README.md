@@ -7,21 +7,44 @@ A Spring Boot microservices monorepo project with user authentication and author
 ```
 my-micro-service/
 ├── pom.xml                 # Parent POM
+├── eureka-service/         # Service discovery server
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/
+│   │   │   └── resources/
+│   ├── Dockerfile
+│   └── pom.xml
 ├── user-service/           # User authentication service
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/
 │   │   │   └── resources/
 │   │   └── test/
+│   ├── Dockerfile
 │   └── pom.xml
+├── docker-compose.yml
+├── build-all.sh
 └── README.md
 ```
 
 ## Services
 
+### Eureka Service (Port: 14000)
+
+Netflix Eureka service discovery server that enables microservices to register and discover each other dynamically.
+
+**Features:**
+- Service registration and discovery
+- Health monitoring
+- Load balancing support
+- Dashboard UI for monitoring registered services
+- Actuator endpoints
+
+**Access Eureka Dashboard:** `http://localhost:14000`
+
 ### User Service (Port: 14001)
 
-Handles user registration, authentication, and authorization using JWT tokens.
+Handles user registration, authentication, and authorization using JWT tokens. Automatically registers with Eureka for service discovery.
 
 **Features:**
 - User registration with validation
@@ -45,16 +68,29 @@ Handles user registration, authentication, and authorization using JWT tokens.
 cd /Users/sanjeev.s.kumar/go/src/github.com/Spring/my-micro-service
 ```
 
-### 2. Start All Services with Docker (Recommended)
+### 2. Build All Services
 
-**Start both PostgreSQL and User Service:**
+Use the build script to build all services and create Docker images:
+
+```bash
+./build-all.sh
+```
+
+This will:
+- Build the parent project
+- Build Eureka service and create Docker image
+- Build User service and create Docker image
+
+### 3. Start All Services with Docker (Recommended)
+
+**Start Eureka, PostgreSQL, and User Service:**
 ```bash
 ./docker-start.sh
 ```
 
 Or manually:
 ```bash
-docker-compose up --build -d
+docker-compose up -d
 ```
 
 **Check services status:**
@@ -65,6 +101,7 @@ docker-compose ps
 **View logs:**
 ```bash
 docker-compose logs -f
+docker-compose logs -f eureka-service
 docker-compose logs -f user-service
 docker-compose logs -f postgres
 ```
@@ -84,31 +121,15 @@ docker-compose down
 docker-compose down -v
 ```
 
-### 3. Set Java 17 as JAVA_HOME
-
-```bash
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
-```
-
-### 4. Build the project
-
-**Option 1: Using the build script**
-```bash
-./build.sh
-```
-
-**Option 2: Using Maven directly**
-```bash
-export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
-mvn clean install
-```
-
-### 5. Access the Services
+### 4. Access the Services
 
 After starting with Docker Compose, the services will be available at:
 
+**Eureka Dashboard:** `http://localhost:14000`
 **User Service:** `http://localhost:14001`
 **PostgreSQL:** `localhost:14002`
+
+You can monitor all registered services through the Eureka Dashboard.
 
 ### Alternative: Run User Service Locally (Without Docker)
 
@@ -335,13 +356,23 @@ mvn clean install -DskipTests
 mvn package
 ```
 
+## Service Discovery
+
+The project uses Netflix Eureka for service discovery. All microservices automatically register with Eureka on startup and can discover other services dynamically.
+
+**Benefits:**
+- Dynamic service registration and discovery
+- Load balancing across service instances
+- Health monitoring
+- No need for hardcoded service URLs
+
 ## Future Enhancements
 
 - [ ] Add API Gateway (Spring Cloud Gateway)
-- [ ] Add Service Discovery (Eureka)
+- [x] Add Service Discovery (Eureka) ✅
 - [ ] Add Config Server
 - [ ] Add additional microservices (Product, Order, etc.)
-- [ ] Add Docker support
+- [x] Add Docker support ✅
 - [ ] Add Kubernetes deployment files
 - [ ] Add monitoring (Prometheus, Grafana)
 - [ ] Add distributed tracing (Zipkin)
