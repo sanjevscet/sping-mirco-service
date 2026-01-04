@@ -70,7 +70,7 @@ public class UserService implements UserDetailsService {
         
         String message = userRole == Role.ADMIN ? 
             "Registration successful. Your admin account is pending approval." : null;
-        String token = userRole == Role.ADMIN ? null : jwtUtil.generateToken(savedUser.getUsername());
+        String token = userRole == Role.ADMIN ? null : jwtUtil.generateToken(savedUser.getUsername(), savedUser.getRole().name());
 
         return AuthResponse.builder()
                 .token(token)
@@ -97,7 +97,7 @@ public class UserService implements UserDetailsService {
                 )
         );
 
-        String token = jwtUtil.generateToken(user.getUsername());
+        String token = jwtUtil.generateToken(user.getUsername(), user.getRole().name());
 
         return new AuthResponse(
                 token,
