@@ -43,6 +43,9 @@ public class User implements UserDetails {
 
     private boolean enabled = true;
 
+    @Column(name = "approved")
+    private boolean approved = false;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -95,6 +98,9 @@ public class User implements UserDetails {
 
     @Override
     public boolean isEnabled() {
+        if (role == Role.ADMIN) {
+            return enabled && approved;
+        }
         return enabled;
     }
 }

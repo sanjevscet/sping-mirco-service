@@ -1,5 +1,6 @@
 package com.microservices.user.dto;
 
+import com.microservices.user.entity.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -29,4 +30,6 @@ public class RegisterRequest {
     private String firstName;
 
     private String lastName;
+
+    private Role role;
 }

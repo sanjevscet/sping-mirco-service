@@ -17,6 +17,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 @Service
 public class UserService implements UserDetailsService {
 
@@ -49,38 +52,50 @@ public class UserService implements UserDetailsService {
             throw new RuntimeException("Email is already in use");
         }
 
+        Role userRole = request.getRole() != null ? request.getRole() : Role.USER;
+        boolean approved = (userRole != Role.ADMIN);
+
         User user = User.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
-                .role(Role.USER)
+                .role(userRole)
                 .enabled(true)
+                .approved(approved)
                 .build();
 
         User savedUser = userRepository.save(user);
-        String token = jwtUtil.generateToken(savedUser.getUsername());
+        
+        String message = userRole == Role.ADMIN ? 
+            "Registration successful. Your admin account is pending approval." : null;
+        String token = userRole == Role.ADMIN ? null : jwtUtil.generateToken(savedUser.getUsername());
 
-        return new AuthResponse(
-                token,
-                savedUser.getId(),
-                savedUser.getUsername(),
-                savedUser.getEmail(),
-                savedUser.getRole().name()
-        );
+        return AuthResponse.builder()
+                .token(token)
+                .id(savedUser.getId())
+                .username(savedUser.getUsername())
+                .email(savedUser.getEmail())
+                .role(savedUser.getRole().name())
+                .message(message)
+                .build();
     }
 
     public AuthResponse login(LoginRequest request) {
+        User user = userRepository.findByUsername(request.getUsername())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+
+        if (user.getRole() == Role.ADMIN && !user.isApproved()) {
+            throw new RuntimeException("Your admin account is pending approval. Please wait for an existing admin to approve your account with ADMIN Role.");
+        }
+
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.getUsername(),
                         request.getPassword()
                 )
         );
-
-        User user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         String token = jwtUtil.generateToken(user.getUsername());
 
@@ -92,4 +107,33 @@ public class UserService implements UserDetailsService {
                 user.getRole().name()
         );
     }
+
+    public List<User> getPendingAdminApprovals() {
+        return userRepository.findByRoleAndApprovedFalse(Role.ADMIN);
+    }
+
+    @Transactional
+    public void approveAdminUser(Long userId, Long approverId) {
+        User userToApprove = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        User approver = userRepository.findById(approverId)
+                .orElseThrow(() -> new RuntimeException("Approver not found"));
+
+        if (approver.getRole() != Role.ADMIN || !approver.isApproved()) {
+            throw new RuntimeException("Only approved admins can approve other admin users");
+        }
+
+        if (userToApprove.getRole() != Role.ADMIN) {
+            throw new RuntimeException("User is not an admin");
+        }
+
+        if (userToApprove.isApproved()) {
+            throw new RuntimeException("User is already approved");
+        }
+
+        userToApprove.setApproved(true);
+        userRepository.save(userToApprove);
+    }
+
 }
