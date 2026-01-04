@@ -19,7 +19,7 @@ my-micro-service/
 
 ## Services
 
-### User Service (Port: 14014)
+### User Service (Port: 14001)
 
 Handles user registration, authentication, and authorization using JWT tokens.
 
@@ -45,19 +45,36 @@ Handles user registration, authentication, and authorization using JWT tokens.
 cd /Users/sanjeev.s.kumar/go/src/github.com/Spring/my-micro-service
 ```
 
-### 2. Start PostgreSQL with Docker
+### 2. Start All Services with Docker (Recommended)
 
-**Start PostgreSQL container:**
+**Start both PostgreSQL and User Service:**
 ```bash
-docker-compose up -d
+./docker-start.sh
 ```
 
-**Check PostgreSQL is running:**
+Or manually:
+```bash
+docker-compose up --build -d
+```
+
+**Check services status:**
 ```bash
 docker-compose ps
 ```
 
-**Stop PostgreSQL:**
+**View logs:**
+```bash
+docker-compose logs -f
+docker-compose logs -f user-service
+docker-compose logs -f postgres
+```
+
+**Stop all services:**
+```bash
+./docker-stop.sh
+```
+
+Or manually:
 ```bash
 docker-compose down
 ```
@@ -86,7 +103,16 @@ export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
 mvn clean install
 ```
 
-### 5. Run the User Service
+### 5. Access the Services
+
+After starting with Docker Compose, the services will be available at:
+
+**User Service:** `http://localhost:14001`
+**PostgreSQL:** `localhost:14002`
+
+### Alternative: Run User Service Locally (Without Docker)
+
+If you want to run the user service locally for development:
 
 **Option 1: Using the run script**
 ```bash
@@ -107,7 +133,7 @@ cd user-service
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-The service will start on `http://localhost:14014`
+The service will start on `http://localhost:14001`
 
 ## API Endpoints
 
@@ -115,7 +141,7 @@ The service will start on `http://localhost:14014`
 
 #### Register a new user
 ```bash
-POST http://localhost:14014/api/auth/register
+POST http://localhost:14001/api/auth/register
 Content-Type: application/json
 
 {
@@ -141,7 +167,7 @@ Content-Type: application/json
 
 #### Login
 ```bash
-POST http://localhost:14014/api/auth/login
+POST http://localhost:14001/api/auth/login
 Content-Type: application/json
 
 {
@@ -164,7 +190,7 @@ Content-Type: application/json
 
 #### Get current user (Protected)
 ```bash
-GET http://localhost:14014/api/users/me
+GET http://localhost:14001/api/users/me
 Authorization: Bearer <your-jwt-token>
 ```
 
@@ -184,7 +210,7 @@ Authorization: Bearer <your-jwt-token>
 
 ### Register
 ```bash
-curl -X POST http://localhost:14014/api/auth/register \
+curl -X POST http://localhost:14001/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -197,7 +223,7 @@ curl -X POST http://localhost:14014/api/auth/register \
 
 ### Login
 ```bash
-curl -X POST http://localhost:14014/api/auth/login \
+curl -X POST http://localhost:14001/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -207,7 +233,7 @@ curl -X POST http://localhost:14014/api/auth/login \
 
 ### Get Current User
 ```bash
-curl -X GET http://localhost:14014/api/users/me \
+curl -X GET http://localhost:14001/api/users/me \
   -H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
 ```
 
@@ -251,7 +277,7 @@ For local development without Docker, you can use H2 in-memory database by runni
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-Then access H2 console at: `http://localhost:14014/h2-console`
+Then access H2 console at: `http://localhost:14001/h2-console`
 
 **H2 Connection details:**
 - JDBC URL: `jdbc:h2:mem:userdb`
@@ -262,7 +288,7 @@ Then access H2 console at: `http://localhost:14014/h2-console`
 
 Key configuration properties in `application.yml`:
 
-- `server.port`: Service port (default: 14014)
+- `server.port`: Service port (default: 14001)
 - `spring.datasource.url`: Database connection URL
 - `spring.datasource.username`: Database username
 - `spring.datasource.password`: Database password
