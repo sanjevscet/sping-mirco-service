@@ -22,7 +22,9 @@
 
     <modules>
         <module>eureka-service</module>
+        <module>gateway-service</module>
         <module>user-service</module>
+        <module>category-service</module>
     </modules>
 
     <properties>

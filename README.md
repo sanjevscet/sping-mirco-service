@@ -1,6 +1,6 @@
 # My Microservices - Monorepo
 
-A Spring Boot microservices monorepo project with user authentication and authorization.
+A Spring Boot microservices monorepo project with API Gateway, service discovery, user authentication, and category management.
 
 ## Project Structure
 
@@ -9,25 +9,44 @@ my-micro-service/
 ├── pom.xml                 # Parent POM
 ├── eureka-service/         # Service discovery server
 │   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/
-│   │   │   └── resources/
+│   ├── Dockerfile
+│   └── pom.xml
+├── gateway-service/        # API Gateway with JWT auth
+│   ├── src/
 │   ├── Dockerfile
 │   └── pom.xml
 ├── user-service/           # User authentication service
 │   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/
-│   │   │   └── resources/
-│   │   └── test/
+│   ├── Dockerfile
+│   └── pom.xml
+├── category-service/       # Category management service
+│   ├── src/
 │   ├── Dockerfile
 │   └── pom.xml
 ├── docker-compose.yml
 ├── build-all.sh
+├── API_DOCUMENTATION.md
 └── README.md
 ```
 
 ## Services
+
+### Gateway Service (Port: 14008) 🚪
+
+**API Gateway - Single entry point for all client requests**
+
+The Gateway Service handles JWT authentication and role-based authorization for all microservices.
+
+**Features:**
+- JWT token validation
+- Role-based authorization (USER/ADMIN)
+- Request routing to microservices
+- Service discovery integration
+- Load balancing
+
+**Access:** `http://localhost:14008`
+
+**Important:** All API requests should go through the Gateway, not directly to services.
 
 ### Eureka Service (Port: 14000)
 
@@ -38,21 +57,31 @@ Netflix Eureka service discovery server that enables microservices to register a
 - Health monitoring
 - Load balancing support
 - Dashboard UI for monitoring registered services
-- Actuator endpoints
 
 **Access Eureka Dashboard:** `http://localhost:14000`
 
 ### User Service (Port: 14001)
 
-Handles user registration, authentication, and authorization using JWT tokens. Automatically registers with Eureka for service discovery.
+Handles user registration, authentication, and authorization using JWT tokens.
 
 **Features:**
 - User registration with validation
 - User login with JWT token generation
 - Password encryption using BCrypt
 - JWT-based authentication
-- Role-based authorization
-- PostgreSQL database with Docker support
+- Role-based authorization (USER/ADMIN)
+- PostgreSQL database (port 14002)
+
+### Category Service (Port: 14003)
+
+Manages product categories with full CRUD operations and role-based access control.
+
+**Features:**
+- Create, Read, Update, Delete categories
+- Role-based access: USER (read), ADMIN (full CRUD)
+- Input validation
+- PostgreSQL database (port 14004)
+- Automatic timestamps
 
 ## Prerequisites
 
@@ -79,11 +108,13 @@ Use the build script to build all services and create Docker images:
 This will:
 - Build the parent project
 - Build Eureka service and create Docker image
+- Build Gateway service and create Docker image
 - Build User service and create Docker image
+- Build Category service and create Docker image
 
 ### 3. Start All Services with Docker (Recommended)
 
-**Start Eureka, PostgreSQL, and User Service:**
+**Start all services:**
 ```bash
 ./docker-start.sh
 ```
@@ -101,9 +132,10 @@ docker-compose ps
 **View logs:**
 ```bash
 docker-compose logs -f
+docker-compose logs -f gateway-service
 docker-compose logs -f eureka-service
 docker-compose logs -f user-service
-docker-compose logs -f postgres
+docker-compose logs -f category-service
 ```
 
 **Stop all services:**
@@ -125,9 +157,14 @@ docker-compose down -v
 
 After starting with Docker Compose, the services will be available at:
 
+**API Gateway (Use this for all API calls):** `http://localhost:14008`
 **Eureka Dashboard:** `http://localhost:14000`
-**User Service:** `http://localhost:14001`
-**PostgreSQL:** `localhost:14002`
+**User Service (Direct - not recommended):** `http://localhost:14001`
+**Category Service (Direct - not recommended):** `http://localhost:14003`
+**User PostgreSQL:** `localhost:14002`
+**Category PostgreSQL:** `localhost:14004`
+
+**Important:** Always use the API Gateway (port 14008) for API requests. Direct service access bypasses authentication.
 
 You can monitor all registered services through the Eureka Dashboard.
 
@@ -158,11 +195,15 @@ The service will start on `http://localhost:14001`
 
 ## API Endpoints
 
-### User Service
+**All API requests should go through the Gateway at `http://localhost:14008`**
 
-#### Register a new user
+For detailed API documentation, see [API_DOCUMENTATION.md](API_DOCUMENTATION.md)
+
+### Quick Start Examples
+
+#### 1. Register a new user
 ```bash
-POST http://localhost:14001/api/auth/register
+POST http://localhost:14008/api/auth/register
 Content-Type: application/json
 
 {
@@ -186,9 +227,9 @@ Content-Type: application/json
 }
 ```
 
-#### Login
+#### 2. Login
 ```bash
-POST http://localhost:14001/api/auth/login
+POST http://localhost:14008/api/auth/login
 Content-Type: application/json
 
 {
@@ -209,29 +250,54 @@ Content-Type: application/json
 }
 ```
 
-#### Get current user (Protected)
+#### 3. Get all categories (USER & ADMIN)
 ```bash
-GET http://localhost:14001/api/users/me
+GET http://localhost:14008/api/categories
 Authorization: Bearer <your-jwt-token>
 ```
 
 **Response:**
 ```json
+[
+  {
+    "id": 1,
+    "name": "Electronics",
+    "description": "Electronic devices",
+    "createdAt": "2026-01-04T14:00:00",
+    "updatedAt": "2026-01-04T14:00:00"
+  }
+]
+```
+
+#### 4. Create category (ADMIN only)
+```bash
+POST http://localhost:14008/api/categories
+Authorization: Bearer <admin-jwt-token>
+Content-Type: application/json
+
 {
-  "id": 1,
-  "username": "john_doe",
-  "email": "john@example.com",
-  "firstName": "John",
-  "lastName": "Doe",
-  "role": "USER"
+  "name": "Books",
+  "description": "Books and literature"
+}
+```
+
+**Response:**
+```json
+{
+  "id": 2,
+  "name": "Books",
+  "description": "Books and literature",
+  "createdAt": "2026-01-04T14:05:00",
+  "updatedAt": "2026-01-04T14:05:00"
 }
 ```
 
 ## Testing with cURL
 
-### Register
+### Register and Login
 ```bash
-curl -X POST http://localhost:14001/api/auth/register \
+# Register
+curl -X POST http://localhost:14008/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -242,9 +308,8 @@ curl -X POST http://localhost:14001/api/auth/register \
   }'
 ```
 
-### Login
-```bash
-curl -X POST http://localhost:14001/api/auth/login \
+# Login
+curl -X POST http://localhost:14008/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -252,32 +317,58 @@ curl -X POST http://localhost:14001/api/auth/login \
   }'
 ```
 
-### Get Current User
+### Category Operations
 ```bash
-curl -X GET http://localhost:14001/api/users/me \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
+# Get all categories (USER or ADMIN)
+curl -X GET http://localhost:14008/api/categories \
+  -H "Authorization: Bearer YOUR_JWT_TOKEN"
+
+# Create category (ADMIN only)
+curl -X POST http://localhost:14008/api/categories \
+  -H "Authorization: Bearer ADMIN_JWT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Electronics",
+    "description": "Electronic devices"
+  }'
 ```
 
-## Database
+## Authorization Matrix
 
-### PostgreSQL (Default)
+| Endpoint | Method | USER | ADMIN |
+|----------|--------|------|-------|
+| `/api/auth/**` | ALL | ✅ | ✅ |
+| `/api/users/me` | GET | ✅ | ✅ |
+| `/api/categories` | GET | ✅ | ✅ |
+| `/api/categories/{id}` | GET | ✅ | ✅ |
+| `/api/categories` | POST | ❌ | ✅ |
+| `/api/categories/{id}` | PUT | ❌ | ✅ |
+| `/api/categories/{id}` | DELETE | ❌ | ✅ |
 
-The application uses PostgreSQL as the default database. Start it using Docker Compose:
+## Databases
 
-```bash
-docker-compose up -d
-```
+### User Service PostgreSQL
+- **Host**: `localhost`
+- **Port**: `14002`
+- **Database**: `userdb`
+- **Username**: `postgres`
+- **Password**: `postgres`
 
-**Connection details:**
-- Host: `localhost`
-- Port: `14002`
-- Database: `userdb`
-- Username: `postgres`
-- Password: `postgres`
-
-**Access PostgreSQL CLI:**
+**Access CLI:**
 ```bash
 docker exec -it user-service-postgres psql -U postgres -d userdb
+```
+
+### Category Service PostgreSQL
+- **Host**: `localhost`
+- **Port**: `14004`
+- **Database**: `categorydb`
+- **Username**: `postgres`
+- **Password**: `postgres`
+
+**Access CLI:**
+```bash
+docker exec -it category-service-postgres psql -U postgres -d categorydb
 ```
 
 **View tables:**
@@ -285,17 +376,13 @@ docker exec -it user-service-postgres psql -U postgres -d userdb
 \dt
 ```
 
-**View users:**
+**View data:**
 ```sql
+-- User service
 SELECT * FROM users;
-```
 
-### H2 In-Memory Database (Development)
-
-For local development without Docker, you can use H2 in-memory database by running with the `dev` profile:
-
-```bash
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+-- Category service
+SELECT * FROM categories;
 ```
 
 Then access H2 console at: `http://localhost:14001/h2-console`
@@ -316,28 +403,28 @@ Key configuration properties in `application.yml`:
 - `jwt.secret`: JWT signing key (change in production!)
 - `jwt.expiration`: Token expiration time in milliseconds (default: 24 hours)
 
-## Security
+## Architecture
 
-- Passwords are encrypted using BCrypt
-- JWT tokens are used for stateless authentication
-- Token expiration is set to 24 hours by default
-- CSRF protection is disabled for REST API
-- All endpoints except `/api/auth/**` require authentication
+### API Gateway Pattern
+All client requests go through the Gateway Service (port 14008), which:
+- Validates JWT tokens
+- Enforces role-based authorization
+- Routes requests to appropriate microservices
+- Provides a single entry point for the system
 
-## Adding More Services
+### Service Discovery
+All microservices register with Eureka, enabling:
+- Dynamic service discovery
+- Load balancing
+- Health monitoring
+- No hardcoded service URLs
 
-To add a new microservice:
-
-1. Create a new module directory (e.g., `product-service`)
-2. Add the module to the parent `pom.xml`:
-   ```xml
-   <modules>
-       <module>user-service</module>
-       <module>product-service</module>
-   </modules>
-   ```
-3. Create the service's `pom.xml` with parent reference
-4. Implement your service logic
+### Security
+- **Authentication**: JWT tokens with 24-hour expiration
+- **Password Encryption**: BCrypt hashing
+- **Authorization**: Role-based (USER/ADMIN)
+- **Gateway-level Security**: All authentication/authorization at gateway
+- **Header Propagation**: User info forwarded to downstream services
 
 ## Development
 
@@ -356,23 +443,26 @@ mvn clean install -DskipTests
 mvn package
 ```
 
-## Service Discovery
+## Service Ports Summary
 
-The project uses Netflix Eureka for service discovery. All microservices automatically register with Eureka on startup and can discover other services dynamically.
-
-**Benefits:**
-- Dynamic service registration and discovery
-- Load balancing across service instances
-- Health monitoring
-- No need for hardcoded service URLs
+| Service | Port | Purpose |
+|---------|------|---------|
+| Gateway Service | 14008 | API Gateway (use this for all API calls) |
+| Eureka Service | 14000 | Service Discovery Dashboard |
+| User Service | 14001 | User authentication (direct access not recommended) |
+| User PostgreSQL | 14002 | User database |
+| Category Service | 14003 | Category management (direct access not recommended) |
+| Category PostgreSQL | 14004 | Category database |
 
 ## Future Enhancements
 
-- [ ] Add API Gateway (Spring Cloud Gateway)
+- [x] Add API Gateway (Spring Cloud Gateway) ✅
 - [x] Add Service Discovery (Eureka) ✅
+- [x] Add Category Service with CRUD operations ✅
+- [x] Add Role-based Authorization ✅
+- [x] Add Docker support ✅
 - [ ] Add Config Server
 - [ ] Add additional microservices (Product, Order, etc.)
-- [x] Add Docker support ✅
 - [ ] Add Kubernetes deployment files
 - [ ] Add monitoring (Prometheus, Grafana)
 - [ ] Add distributed tracing (Zipkin)

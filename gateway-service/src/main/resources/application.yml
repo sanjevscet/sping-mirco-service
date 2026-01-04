@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/auth/**, /api/users/**
+          filters:
+            - name: JwtAuthenticationFilter
+              args: {}
+          metadata:
+            response-timeout: 5000
+            connect-timeout: 5000
+
+        - id: category-service-public
+          uri: lb://category-service
+          predicates:
+            - Path=/api/categories/**
+            - Method=GET
+          filters:
+            - name: JwtAuthenticationFilter
+              args: {}
+          metadata:
+            response-timeout: 5000
+            connect-timeout: 5000
+
+        - id: category-service-admin
+          uri: lb://category-service
+          predicates:
+            - Path=/api/categories/**
+            - Method=POST,PUT,DELETE
+          filters:
+            - name: JwtAuthenticationFilter
+              args: {}
+            - name: RoleAuthorizationFilter
+              args:
+                roles: ADMIN
+          metadata:
+            response-timeout: 5000
+            connect-timeout: 5000
+
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+server:
+  port: 14008
+
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:14000/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    com.microservices.gateway: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-service:14000/eureka/
+  instance:
+    prefer-ip-address: true
+    hostname: gateway-service

@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: category-service
+  
+  datasource:
+    url: jdbc:postgresql://localhost:14004/categorydb
+    driver-class-name: org.postgresql.Driver
+    username: postgres
+    password: postgres
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+server:
+  port: 14003
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:14000/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.microservices.category: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+  datasource:
+    url: jdbc:postgresql://category-postgres:5432/categorydb
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-service:14000/eureka/
+  instance:
+    prefer-ip-address: true
+    hostname: category-service

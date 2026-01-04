@@ -19,10 +19,22 @@ mvn clean package -DskipTests
 docker build -t eureka-service:latest .
 cd ..
 
+echo "Building Gateway Service Docker image..."
+cd gateway-service
+mvn clean package -DskipTests
+docker build -t gateway-service:latest .
+cd ..
+
 echo "Building User Service Docker image..."
 cd user-service
 mvn clean package -DskipTests
 docker build -t user-service:latest .
+cd ..
+
+echo "Building Category Service Docker image..."
+cd category-service
+mvn clean package -DskipTests
+docker build -t category-service:latest .
 cd ..
 
 echo "All services built successfully!"

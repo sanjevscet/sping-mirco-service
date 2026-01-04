@@ -34,6 +34,21 @@ services:
       timeout: 5s
       retries: 5
 
+  gateway-service:
+    image: gateway-service:latest
+    container_name: gateway-service
+    ports:
+      - "14008:14008"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-service:14000/eureka/
+    depends_on:
+      eureka-service:
+        condition: service_healthy
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
   user-service:
     image: user-service:latest
     container_name: user-service-app
@@ -54,8 +69,49 @@ services:
       - microservices-network
     restart: unless-stopped
 
+  category-postgres:
+    image: postgres:16-alpine
+    container_name: category-service-postgres
+    environment:
+      POSTGRES_DB: categorydb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "14004:5432"
+    volumes:
+      - category_postgres_data:/var/lib/postgresql/data
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  category-service:
+    image: category-service:latest
+    container_name: category-service-app
+    ports:
+      - "14003:14003"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://category-postgres:5432/categorydb
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-service:14000/eureka/
+    depends_on:
+      category-postgres:
+        condition: service_healthy
+      eureka-service:
+        condition: service_healthy
+    networks:
+      - microservices-network
+    restart: unless-stopped
+
 volumes:
   postgres_data:
+    driver: local
+  category_postgres_data:
     driver: local
 
 networks:
