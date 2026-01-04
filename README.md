@@ -19,7 +19,7 @@ my-micro-service/
 
 ## Services
 
-### User Service (Port: 8081)
+### User Service (Port: 14014)
 
 Handles user registration, authentication, and authorization using JWT tokens.
 
@@ -29,12 +29,13 @@ Handles user registration, authentication, and authorization using JWT tokens.
 - Password encryption using BCrypt
 - JWT-based authentication
 - Role-based authorization
-- H2 in-memory database (easily switchable to PostgreSQL)
+- PostgreSQL database with Docker support
 
 ## Prerequisites
 
 - Java 17 (required - must use Java 17, not higher versions)
 - Maven 3.6+
+- Docker and Docker Compose (for PostgreSQL)
 
 ## Getting Started
 
@@ -44,13 +45,35 @@ Handles user registration, authentication, and authorization using JWT tokens.
 cd /Users/sanjeev.s.kumar/go/src/github.com/Spring/my-micro-service
 ```
 
-### 2. Set Java 17 as JAVA_HOME
+### 2. Start PostgreSQL with Docker
+
+**Start PostgreSQL container:**
+```bash
+docker-compose up -d
+```
+
+**Check PostgreSQL is running:**
+```bash
+docker-compose ps
+```
+
+**Stop PostgreSQL:**
+```bash
+docker-compose down
+```
+
+**Stop and remove volumes (clean database):**
+```bash
+docker-compose down -v
+```
+
+### 3. Set Java 17 as JAVA_HOME
 
 ```bash
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
 ```
 
-### 3. Build the project
+### 4. Build the project
 
 **Option 1: Using the build script**
 ```bash
@@ -63,7 +86,7 @@ export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
 mvn clean install
 ```
 
-### 4. Run the User Service
+### 5. Run the User Service
 
 **Option 1: Using the run script**
 ```bash
@@ -77,7 +100,14 @@ cd user-service
 mvn spring-boot:run
 ```
 
-The service will start on `http://localhost:8081`
+**Option 3: Run with H2 in-memory database (for development)**
+```bash
+export JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
+cd user-service
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+The service will start on `http://localhost:14014`
 
 ## API Endpoints
 
@@ -85,7 +115,7 @@ The service will start on `http://localhost:8081`
 
 #### Register a new user
 ```bash
-POST http://localhost:8081/api/auth/register
+POST http://localhost:14014/api/auth/register
 Content-Type: application/json
 
 {
@@ -111,7 +141,7 @@ Content-Type: application/json
 
 #### Login
 ```bash
-POST http://localhost:8081/api/auth/login
+POST http://localhost:14014/api/auth/login
 Content-Type: application/json
 
 {
@@ -134,7 +164,7 @@ Content-Type: application/json
 
 #### Get current user (Protected)
 ```bash
-GET http://localhost:8081/api/users/me
+GET http://localhost:14014/api/users/me
 Authorization: Bearer <your-jwt-token>
 ```
 
@@ -154,7 +184,7 @@ Authorization: Bearer <your-jwt-token>
 
 ### Register
 ```bash
-curl -X POST http://localhost:8081/api/auth/register \
+curl -X POST http://localhost:14014/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -167,7 +197,7 @@ curl -X POST http://localhost:8081/api/auth/register \
 
 ### Login
 ```bash
-curl -X POST http://localhost:8081/api/auth/login \
+curl -X POST http://localhost:14014/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -177,44 +207,65 @@ curl -X POST http://localhost:8081/api/auth/login \
 
 ### Get Current User
 ```bash
-curl -X GET http://localhost:8081/api/users/me \
+curl -X GET http://localhost:14014/api/users/me \
   -H "Authorization: Bearer YOUR_JWT_TOKEN_HERE"
 ```
 
 ## Database
 
-### H2 Console
+### PostgreSQL (Default)
 
-Access the H2 database console at: `http://localhost:8081/h2-console`
+The application uses PostgreSQL as the default database. Start it using Docker Compose:
+
+```bash
+docker-compose up -d
+```
 
 **Connection details:**
+- Host: `localhost`
+- Port: `14002`
+- Database: `userdb`
+- Username: `postgres`
+- Password: `postgres`
+
+**Access PostgreSQL CLI:**
+```bash
+docker exec -it user-service-postgres psql -U postgres -d userdb
+```
+
+**View tables:**
+```sql
+\dt
+```
+
+**View users:**
+```sql
+SELECT * FROM users;
+```
+
+### H2 In-Memory Database (Development)
+
+For local development without Docker, you can use H2 in-memory database by running with the `dev` profile:
+
+```bash
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+Then access H2 console at: `http://localhost:14014/h2-console`
+
+**H2 Connection details:**
 - JDBC URL: `jdbc:h2:mem:userdb`
 - Username: `sa`
 - Password: (leave empty)
-
-### Switch to PostgreSQL
-
-To use PostgreSQL instead of H2, update `user-service/src/main/resources/application.yml`:
-
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/userdb
-    driver-class-name: org.postgresql.Driver
-    username: your_username
-    password: your_password
-  
-  jpa:
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-```
 
 ## Configuration
 
 Key configuration properties in `application.yml`:
 
-- `server.port`: Service port (default: 8081)
+- `server.port`: Service port (default: 14014)
+- `spring.datasource.url`: Database connection URL
+- `spring.datasource.username`: Database username
+- `spring.datasource.password`: Database password
 - `jwt.secret`: JWT signing key (change in production!)
 - `jwt.expiration`: Token expiration time in milliseconds (default: 24 hours)
 
